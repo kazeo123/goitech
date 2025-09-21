@@ -1,0 +1,164 @@
+{{ define "content" }}
+<div class="st-blog-wrap st-section" id="blog">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <article class="post">
+                    <header class="entry-header">
+                        <div class="post-thumbnail">
+                           <img src="assets/img/light-img/blog-single.jpg" class="rounded" alt="demo">
+                        </div>
+                        <div class="post-details-wrap-outer">
+                            <div class="post-details-wrap">
+                                <h2 class="entry-title" style="font-size:20px;"></h2>
+                                <div class="byline">
+                                    <span class="author">
+                                        <a href="" class=""><i class="fa fa-user"></i>Admin</a>
+                                    </span>
+                                    <span class="posted-on"></span>
+                                    <span id="art-kategori"></span>
+                                </div>
+                            </div>
+                        </div> 
+                    </header> 
+                    <div class="entry-content">
+                        
+                    </div>
+                </article> 
+            </div>
+            <aside class="col-lg-4">
+                <div class="st-sidebar st-right-sidebar">
+                    <div class="widget widget_search">
+                        <form method="get" class="search-form" action="#">
+                            <label>
+                                <input type="search" class="search-field" placeholder="Search …">
+                            </label>
+                            <input type="submit" class="search-submit" value="Search">
+                        </form>
+                    </div> 
+                    <div class="widget widget_categories">
+                        <h2 class="widget-title">Kategori</h2>
+                        <ul id="kategori">
+                           
+                        </ul>
+                    </div> 
+                    <div class="widget widget_recent_entries">
+                        <h2 class="widget-title">Proyek Terbaru</h2>
+                        <ul id="project_baru">
+                            
+                        </ul>
+                    </div>  
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+<script>
+    $(document).ready(function() {
+        detailProject();
+        dataKategori();
+        projectBaru();
+
+        $.get('/detect',{ page: 'Detail' }).always(function() {})
+    });
+    function detailProject(){
+        $.ajax({
+            url: '/project_publik',
+            type: 'GET', 
+            data: {
+                slug: '{{ .slug }}'
+            },
+            dataType: 'json',
+            success: function(res) {  
+                if (res.status) {
+                    $('.entry-title').text(res.project.judul);
+                    $('.byline .author a').text(res.project.author);
+                    $('.byline .posted-on').html('<i class="fa fa-calendar"></i>' + formatTanggalID(res.project.tanggal));
+                    $('#art-kategori').html(`<i class="fa fa-tag"></i><a href="#">${res.project.kategori}</a>`);
+                    $('.post-thumbnail img').attr('src', '/storage/'+res.project.gambar);
+                    $('.entry-content').html(res.project.artikel);
+                } else {
+                    alert(res.message);
+                }
+            },
+            error: function(err) {
+                alert('Terjadi kesalahan pada server');
+            }
+        });
+    }
+    function dataKategori(){
+        $.ajax({
+            url: '/kategori_publik',
+            type: 'GET',  
+            dataType: 'json',
+            success: function(res) {  
+                if (res.status) {
+                    $('#kategori').empty();
+                    $.each(res.kategori, function(i, item) {
+                        $('#kategori').append(`<li><a href="/kategori_publik/${item.nama}">${item.nama} <span>(${item.jumlah})</span></a></li>`);
+                    });
+                } else {
+                    alert(res.message);
+                }
+            },
+            error: function(err) {
+                alert('Terjadi kesalahan pada server');
+            }
+        });
+    }
+    function projectBaru(){
+        $.ajax({
+            url: '/project_baru',
+            type: 'GET',  
+            dataType: 'json',
+            success: function(res) {  
+                if (res.status) {
+                    $('#project_baru').empty();
+                    $.each(res.project, function(i, item) {
+                        $('#project_baru').append(`<li>
+                                <a href="/project/${item.slug}">
+                                    <img src="/storage/${item.gambar}" alt="demo">
+                                    <div class="r-post-head">
+                                        <h2>${potongKata(item.judul)}..</h2>
+                                        <span>${formatTanggalID(item.tanggal)}</span>
+                                    </div>
+                                </a>
+                            </li> `);
+                    });
+                } else {
+                    alert(res.message);
+                }
+            },
+            error: function(err) {
+                alert('Terjadi kesalahan pada server');
+            }
+        });
+    }
+
+function formatTanggalID(input) {
+  
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(input));
+  let d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(input);
+  if (isNaN(d)) return String(input);
+
+  const bulanID = [
+    'januari','februari','maret','april','mei','juni',
+    'juli','agustus','september','oktober','november','desember'
+  ];
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mmWord = bulanID[d.getMonth()];  
+  const yyyy = d.getFullYear();
+
+  return `${dd} ${mmWord} ${yyyy}`;
+}
+
+function potongKata(str, maxWords = 5) {
+  if (!str) return '';
+  const words = String(str).trim().split(/\s+/);
+  return words.length > maxWords
+    ? words.slice(0, maxWords).join(' ') + '…'
+    : str;
+}
+
+</script>
+{{ end }}

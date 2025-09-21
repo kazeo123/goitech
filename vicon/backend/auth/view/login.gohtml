@@ -1,0 +1,169 @@
+{{ define "login" }}
+
+<!DOCTYPE html>
+<html lang="en">
+<!-- <html lang="en" data-layout="topnav"> -->
+
+<head>
+    <meta charset="utf-8" />
+    <title>Log In Goitech</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="A fully featured admin theme which can be used to build CRM, CMS, etc." name="description" />
+    <meta content="Coderthemes" name="author" />
+
+    <!-- App favicon -->
+    <link rel="shortcut icon" href="template/images/favicon.ico">
+
+    <!-- Vendor css -->
+    <link href="template/css/vendor.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Icons css -->
+    <link href="template/css/icons.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- App css -->
+    <link href="template/css/app.min.css" rel="stylesheet" type="text/css" id="app-style" />
+
+    <!-- Theme Config Js -->
+    <script src="template/js/config.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        .account-pages {
+            margin-top: 100px;
+            /* default untuk HP (mobile) */
+        }
+
+        @media (min-width: 992px) {
+
+            /* untuk layar desktop (>= 992px) */
+            .account-pages {
+                margin-top: 100px;
+            }
+        }
+    </style>
+</head>
+
+<body class="">
+
+    <div class="account-pages">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-5">
+                            <div class="text-center mb-4">
+                                <a href="/login" class="logo p-0 lh-base">
+                                    <span class="logo-dark"><img src="assets/img/goitech.png" alt="" height="100"></span>
+                                    <span class="logo-light"><img src="assets/img/goitech.png" alt=""
+                                            height="100"></span>
+                                </a>
+                            </div>
+                    <div class="card">
+                        <div class="card-body">
+                            <form class="p-2">
+                    <center style="font-weight:bold; margin-bottom:30px;">Login dengan akun anda</center>
+                                <div class="form-group">
+                                    <label for="username">Username</label>
+                                    <input class="form-control" type="text" id="inputUser" required=""
+                                        placeholder="Username....">
+                                    <span class="text-danger error-text username_error" id="username_error"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label for="password">Password</label>
+                                    <input class="form-control" type="password" required="" id="inputPassword"
+                                        placeholder="Password...">
+                                        <span class="text-danger error-text password_error" id="password_error"></span>
+                                </div>
+                                <div class="mb-3 text-center">
+                                    <button class="btn btn-primary w-100" type="submit" id="btn_login"> Login </button>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- end card-body -->
+                    </div>
+                    <!-- end card -->
+                    <div class="row mt-4">
+                        <div class="col-sm-12 text-center">
+                            <p class="text-muted mb-0">www.goitech.id</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- end col -->
+            </div>
+            <!-- end row -->
+        </div>
+        <!-- end container -->
+    </div>
+    <script></script>
+    <script src="template/js/vendor.min.js"></script>
+
+    <!-- App js -->
+    <script src="template/js/app.js"></script>
+<script>
+    $(document).ready(function () {
+        login();
+    });
+    function login() {
+        $('#btn_login').click(function (e) {
+            $('#btn_login').prop('disabled', true);
+            $('#btn_login').html('<div class="spinner-border spinner-border-sm" role="status"></div> <span>Loading...</span>');
+
+            e.preventDefault();
+            var username = $('#inputUser').val();
+            var password = $('#inputPassword').val();
+
+            if (!username || !password) {
+                $('#username_error').text('Username Tidak Boleh Kosong');
+                $('#password_error').text('Password Tidak Boleh Kosong');
+                $('#btn_login').prop('disabled', false);
+                $('#btn_login').html('Login');
+
+                return;
+            }
+
+            $.ajax({
+                type: 'POST',
+                url: '/login_post',
+                data: {
+                    username: username,
+                    password: password,
+                },
+                success: function (data) {
+
+                    if (data.status == true) {
+                        sessionStorage.setItem("token", data.token);
+                        sessionStorage.setItem("id_level", data.id_level);
+                        sessionStorage.setItem("level", data.level);
+                        window.location.href = '/dashboard';
+                    }
+                },
+                error: function (xhr) {
+                    if (xhr.status === 401) {
+                        Swal.fire({
+                            title: 'Gagal!',
+                            text: 'Password atau Username Salah.',
+                            icon: 'error',
+                            timer: 2000,
+                            showConfirmButton: false,
+                        });
+                    } else {
+                        console.log(xhr.responseJSON.message || 'Terjadi kesalahan.');
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan pada server.',
+                            icon: 'error',
+                            timer: 2000,
+                            showConfirmButton: false,
+                        });
+                    }
+                    $('#btn_login').prop('disabled', false);
+                    $('#btn_login').html('Login');
+                }
+            });
+        });
+    }
+</script>
+</body>
+
+</html>
+
+{{ end }}

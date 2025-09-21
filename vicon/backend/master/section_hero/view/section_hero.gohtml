@@ -1,0 +1,92 @@
+{{ define "content" }}
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title">Update Section Hero</h5>
+    </div>
+
+    <div class="card-body pt-2">
+        <div class="row">
+            <form id="form-update">
+                <div class="form-group">
+                    <label for="judul">Judul</label>
+                    <input type="text" class="form-control" id="judul" name="judul" placeholder="Judul">
+                    <input type="hidden" class="form-control" id="id_section" name="id">
+                </div>
+                <div class="form-group">
+                    <label for="sub_judul">Sub Judul</label>
+                    <input type="text" class="form-control" id="sub_judul" name="sub_judul" placeholder="Sub Judul">
+                </div>
+                <div class="form-group">
+                    <label for="whatsapp">Whatsapp</label>
+                    <input type="text" class="form-control" id="whatsapp" name="whatsapp" placeholder="Whatsapp">
+                </div>
+                <div class="form-group">
+                    <label for="link_youtube">Link Youtube</label>
+                    <input type="text" class="form-control" id="link_youtube" name="link"
+                        placeholder="Link Youtube">
+                </div>
+                <button type="submit" id="btn_simpan" class="btn btn-primary">Update</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        dataSection()
+
+
+        $('#btn_simpan').click(function (e) {
+            $('#btn_simpan').prop('disabled', true);
+            $('#btn_simpan').html('<div class="spinner-border spinner-border-sm" role="status"></div> <span>Loading...</span>');
+            e.preventDefault();
+         
+            var formData =$('#form-update');
+ 
+            $.ajax({
+                type: "POST",
+                url: "/store_section_hero",
+                data: formData.serialize(), 
+                success: function (response) {
+                    if (response.status == true) { 
+                        iziToast.success({
+                            title: 'Sukses',
+                            message: "Berhasil Update Data",
+                            position: 'topRight'
+                        }); 
+                            $('#btn_simpan').prop('disabled', false);
+                             $('#btn_simpan').html('Update');
+                    }
+                }
+            });
+        });
+
+    });
+    var token = sessionStorage.getItem("token")
+    function dataSection() {
+        $.ajax({
+            type: "GET",
+            url: "/api/section_hero",
+            beforeSend: function (xhr) {
+
+                if (token) {
+                    xhr.setRequestHeader("Authorization", token);
+                }
+            },
+            success: function (response) {
+
+                var item = response.section_hero;
+
+                console.log(item)
+                $('#id_section').val(item.id)
+                $('#judul').val(item.judul)
+                $('#sub_judul').val(item.subjudul)
+                $('#whatsapp').val(item.whatsapp)
+                $('#link_youtube').val(item.link)
+
+            }
+        });
+    }
+</script>
+
+{{ end }}

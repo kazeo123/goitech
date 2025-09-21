@@ -1,0 +1,75 @@
+{{ define "content" }}
+  <div class="st-blog-wrap st-section" id="blog">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+          <article class="post">
+          	<header class="entry-header">
+          		<div class="post-thumbnail">
+          			<img src="/assets/img/tentang.png" alt="demo">
+          		</div>
+          		<div class="post-details-wrap-outer">
+          			<div class="post-details-wrap">
+          				<h2 class="entry-title"></h2>
+          				<div class="byline">
+          					<span class="author">
+          						<a href="" class=""><i class="fa fa-user"></i>Admin</a>
+          					</span>
+          					<span class="posted-on"><i class="fa fa-calendar"></i> </span> 
+          				</div>
+          			</div>
+          		</div> 
+          	</header> 
+          	<div class="entry-content"> 
+          	</div>
+          </article>
+        
+        </div>
+      </div>
+    </div>
+  </div>
+<script>
+    $(document).ready(function() {
+        detailLayanan(); 
+    });
+    function detailLayanan(){
+        $.ajax({
+            url: '/profil_publik',
+            type: 'GET',
+            dataType: 'json',
+            success: function(res) {  
+                if (res.status) {
+                    $('.entry-title').text("Tentang "+res.profil.title); 
+                    $('.byline .posted-on').html('<i class="fa fa-calendar"></i>' + formatTanggalID(res.profil.tanggal));  
+                    $('.entry-content').html(res.profil.tentang);
+                } else {
+                    alert(res.message);
+                }
+            },
+            error: function(err) {
+                alert('Terjadi kesalahan pada server');
+            }
+        });
+    }
+  
+
+function formatTanggalID(input) {
+  
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(input));
+  let d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(input);
+  if (isNaN(d)) return String(input);
+
+  const bulanID = [
+    'januari','februari','maret','april','mei','juni',
+    'juli','agustus','september','oktober','november','desember'
+  ];
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mmWord = bulanID[d.getMonth()];  
+  const yyyy = d.getFullYear();
+
+  return `${dd} ${mmWord} ${yyyy}`;
+}
+ 
+
+</script>
+{{ end }}

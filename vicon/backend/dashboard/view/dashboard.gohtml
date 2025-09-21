@@ -1,0 +1,364 @@
+{{ define "content" }}
+<div class="row">
+    <div class="col-12">
+        <div>
+            <div class="card widget-inline">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-xl-3 col-sm-6 widget-inline-box">
+                            <div class="text-center p-3">
+                                <h2 class="mt-2"><i class="text-primary mdi mdi-access-point-network me-2"></i>
+                                    <b id="project"></b>
+                                </h2>
+                                <p class="text-muted mb-0">Total Projek</p>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-sm-6 widget-inline-box">
+                            <div class="text-center p-3">
+                                <h2 class="mt-2"><i class="text-success mdi mdi-cast-variant me-2"></i> <b id="testimoni"></b></h2>
+                                <p class="text-muted mb-0">Total Testimoni</p>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-sm-6 widget-inline-box">
+                            <div class="text-center p-3">
+                                <h2 class="mt-2"><i class="text-info mdi mdi-black-mesa me-2"></i> <b id="tim"></b></h2>
+                                <p class="text-muted mb-0">Total Tim</p>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-sm-6">
+                            <div class="text-center p-3">
+                                <h2 class="mt-2"><i class="text-danger mdi mdi-cellphone-link me-2"></i> <b id="pengunjung"></b></h2>
+                                <p class="text-muted mb-0">Total Pengunjung</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!--end row -->
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-body">
+            <div class="row justify-content-between">
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-start col-md-auto me-auto">
+                <div class="dt-length" style="display:flex; gap:3px;">
+                   <h5 class="mt-0 font-14">Grafik Pengunjung Tiap Bulan</h5>
+                </div>
+            </div>
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-end col-md-auto ms-auto">
+                <select class="form-control" id="tahun" onchange="visitor_statistik()">
+                        <option value="">Pilih Tahun</option>
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                    </select>
+            </div>
+        </div>
+                 
+                <div class="text-center">
+                    <ul class="list-inline chart-detail-list">
+                        <li class="list-inline-item">
+                            <p class="font-weight-semibold"><i class="fa fa-circle me-2 text-primary"></i>Series A</p>
+                        </li>
+                        <li class="list-inline-item">
+                            <p class="font-weight-semibold"><i class="fa fa-circle me-2 text-muted"></i>Series B</p>
+                        </li>
+                    </ul>
+                </div>
+                 
+                <div id="dashboard-bar" class="morris-chart" dir="ltr" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div> 
+</div> 
+
+<div class="row">
+    <div class="col-sm-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="mt-0 font-14 mb-3">Pengunjung Hari ini</h5>
+                <div class="row justify-content-between">
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-start col-md-auto me-auto">
+                <div class="dt-length" style="display:flex; gap:3px;">
+                    <select name="datatable_length" aria-controls="datatable" class="form-select form-select-sm"
+                        id="tampil-visitor">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-end col-md-auto ms-auto">
+                <div class="dt-search"><input type="text" class="form-control form-control-sm" id="cari-visitor"
+                        placeholder="Cari Visitor" onkeyup="visitor()"></div>
+            </div>
+        </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mails m-0 table table-actions-bar table-centered visitor">
+                        <thead>
+                            <tr>
+                                <th>Ip</th>
+                                <th>Lokasi</th>
+                                <th>Device</th>
+                                <th>Browser</th>
+                                <th>Tanggal</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+
+                        </tbody>
+                    </table>
+                    <nav class="mt-3">
+                        <ul class="pagination pagination-boxed">
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    $(document).ready(function () {
+        visitor();
+        tim();
+        project();
+        testimoni();
+        visitor_statistik();
+           $('#tampil-visitor').on('change', function () {
+            limit = parseInt($(this).val(), 10);
+            currentPage = 1;
+            visitor(currentPage);
+        });
+
+        let t = null;
+        $('#cari-visitor').on('keyup', function () {
+            clearTimeout(t);
+            t = setTimeout(() => {
+                currentPage = 1;
+                visitor(currentPage);
+            }, 300);
+        });
+    });
+
+    var token = sessionStorage.getItem("token");
+    var currentPage = 1;
+    var limit = 10;
+     var morrisBar = null;
+    async function visitor(page = 1) {
+        var search = $('#cari-kategori').val() || '';
+        currentPage = page;
+        $('.visitor tbody').html(`<tr><td colspan="3" style="text-align:center">Sedang Memuat Data...</td></tr>`);
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/visitor",
+                data: {
+                    search,
+                    limit,
+                    page: currentPage
+                },
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+
+            var totalItem = response.total || 0;
+            var rows = response.visitor || [];
+            var offset = (currentPage - 1) * limit;
+
+            let html = rows.length ? rows.map((e, i) => {
+                const no = offset + i + 1; 
+                return `
+                        <tr>
+                          <th>${e.ip}</th>
+                          <td>${e.negara} ${e.kota} ${e.wilayah}</td>
+                          <td>${e.device}</td>
+                          <td>${e.browser}</td>
+                          <td>${e.tanggal} ${e.waktu}</td>
+                          
+                        </tr>`;
+            }).join('') : `<tr><td colspan="3" style="text-align:center">Tidak ada data</td></tr>`;
+
+            $('.visitor tbody').html(html);
+            paging(totalItem);
+            $('#pengunjung').text(totalItem)
+
+        } catch (error) {
+            console.error(xhr);
+            $('.visitor tbody').html(`<tr><td colspan="3" style="text-align:center">Gagal memuat data</td></tr>`);
+        }
+    }
+    async function tim() {
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/tim",
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+            var totalItem = response.total || 0; 
+            $('#tim').text(totalItem) 
+        } catch (error) { 
+            $('#').text(0);
+        }
+    }
+    async function project() {
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/project",
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+            var totalItem = response.total || 0; 
+            $('#project').text(totalItem) 
+        } catch (error) { 
+            $('#project').text(0);
+        }
+    }
+    async function testimoni() {
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/testimoni",
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+            var totalItem = response.total || 0; 
+            $('#testimoni').text(totalItem) 
+        } catch (error) { 
+            $('#testimoni').text(0);
+        }
+    }
+
+    function paging(totalItems) {
+        $('.pagination').html('');
+        new Pagination('.pagination', {
+            itemsCount: totalItems,
+            pageSize: limit,
+            currentPage: currentPage,
+            onPageChange: function (pg) {
+                if (pg.currentPage !== currentPage) {
+                    visitor(pg.currentPage);
+                }
+            }
+        });
+    }
+
+async function visitor_statistik() {
+  try {
+    var tahun = $('#tahun').val();
+    const res = await $.ajax({
+      type: "GET",
+      url: "/api/visitor_statistik",
+      data:{
+        tahun
+      },
+      beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+      dataType: 'json'
+    });
+
+    let chartData = [];
+
+    // 1. Jika ada data statistik siap pakai
+    if (Array.isArray(res.statistik) && res.statistik.length) {
+      chartData = res.statistik.map(it => ({
+        label: it.label ?? it.bulan ?? it.tanggal ?? '-',
+        total: Number(it.total || 0)
+      }));
+    }
+
+    // 2. Jika visitor adalah ringkasan (ada 'total')
+    else if (Array.isArray(res.visitor) && res.visitor.length && 'total' in res.visitor[0]) {
+      chartData = res.visitor.map(it => ({
+        label: it.label ?? it.bulan ?? it.tanggal ?? '-',
+        total: Number(it.total || 0)
+      }));
+    }
+
+    // 3. Jika visitor adalah raw list → agregasi sendiri
+    else if (Array.isArray(res.visitor) && res.visitor.length) {
+      const byMonth = {};
+      res.visitor.forEach(v => {
+        let key = '-';
+        if (v.tanggal) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(v.tanggal)) {
+            key = v.tanggal.slice(0, 7); // YYYY-MM
+          } else if (/^\d{2}-\d{2}-\d{4}$/.test(v.tanggal)) {
+            const [dd, mm, yyyy] = v.tanggal.split('-');
+            key = `${yyyy}-${mm}`;
+          } else {
+            key = v.tanggal;
+          }
+        }
+        byMonth[key] = (byMonth[key] || 0) + 1;
+      });
+
+      chartData = Object.keys(byMonth).sort().map(k => ({
+        label: formatLabelBulan(k),
+        total: byMonth[k]
+      }));
+    }
+
+    // Render atau update Morris
+    if (!morrisBar) {
+      morrisBar = new Morris.Bar({
+        element: 'dashboard-bar',
+        data: chartData.length ? chartData : [{ label: 'Tidak ada', total: 0 }],
+        xkey: 'label',
+        ykeys: ['total'],
+        labels: ['Pengunjung'],
+        stacked: true,
+        hideHover: 'auto',
+        resize: true
+      });
+    } else {
+      morrisBar.setData(chartData.length ? chartData : [{ label: 'Tidak ada', total: 0 }]);
+    }
+
+  } catch (error) {
+    console.error(error);
+    if (!morrisBar) {
+      morrisBar = new Morris.Bar({
+        element: 'dashboard-bar',
+        data: [{ label: 'Error', total: 0 }],
+        xkey: 'label',
+        ykeys: ['total'],
+        labels: ['Pengunjung'],
+        stacked: true,
+        hideHover: 'auto',
+        resize: true
+      });
+    } else {
+      morrisBar.setData([{ label: 'Error', total: 0 }]);
+    }
+  }
+}
+
+// helper konversi '2025-09' → 'Sep 2025'
+function formatLabelBulan(key) {
+  if (/^\d{4}-\d{2}$/.test(key)) {
+    const [y, m] = key.split('-');
+    const nama = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const idx = Math.max(1, Math.min(12, parseInt(m, 10))) - 1;
+    return `${nama[idx]} ${y}`;
+  }
+  return key || '-';
+}
+
+</script> 
+
+
+
+{{ end }}

@@ -1,0 +1,10 @@
+{{  define "base" }}
+{{ template "header" . }}  
+{{ template "menu" . }} 
+<div class="st-content"> 
+    {{ block "content" . }}{{ end }}    
+</div>
+{{ template "footer" . }}
+{{ end }}
+
+

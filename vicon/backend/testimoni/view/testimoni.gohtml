@@ -1,0 +1,357 @@
+{{ define "content" }}
+
+<button type="button" class="btn btn-primary waves-effect waves-light ms-0 mb-3" onclick="tambahTestimoni()"> <i
+        class="iconoir-plus"></i> Tambah</button>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row justify-content-between">
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-start col-md-auto me-auto">
+                <div class="dt-length" style="display:flex; gap:3px;">
+                    <select name="datatable_length" aria-controls="datatable" class="form-select form-select-sm"
+                        id="tampil-testimoni">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-end col-md-auto ms-auto">
+                <div class="dt-search"><input type="text" class="form-control form-control-sm" id="cari-testimoni"
+                        placeholder="Cari Klien" onkeyup="dataTestimoni()"></div>
+            </div>
+        </div>
+        <div class="table-responsive" data-pattern="priority-columns">
+            <table id="data-layanan" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama</th> 
+                        <th>Thumbnail</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+            <nav>
+                <ul class="pagination pagination-boxed">
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade modal-aksi" tabindex="-1" role="dialog" aria-labelledby="myExtraLargeModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="myExtraLargeModalLabel">Tambah {{ .title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-hidden="true"></button>
+            </div>
+            <div class="modal-body">
+                <form id="aksi-form">
+                    <input type="hidden" id="id_mitra" name="id_mitra">
+                    <input type="hidden" id="oldImage" name="oldImage">
+                    <input type="hidden" id="deskripsi" name="deskripsi">
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Judul</label>
+                                        <input type="text" id="judul" name="judul" class="form-control"
+                                            placeholder="Judul">
+                                    </div> 
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Deskripsi</label>
+                                        <div id="artikel-editor" name="deskripsi" style="height: 300px;"></div>
+                                    </div>
+                                </div>
+                            </div> <!-- end card-->
+                        </div> <!-- end col -->
+
+                        <div class="col-lg-4">
+                            <div class="card">
+                                <div class="card-body"> 
+                                    <div class="mb-3">
+                                        <label class="form-label">Thumbnail</label>
+                                        <input type="file" class="dropify" data-max-file-size="1M" name="gambar">
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Tutup</button>
+                <button type="submit" id="btn-simpan" class="btn btn-primary">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    let quill;
+    let $fileInput;   
+    $(document).ready(function () {
+        
+
+        $fileInput = $('input[name="gambar"]');    
+        $fileInput.dropify(); 
+
+        limit = parseInt($('#tampil-testimoni').val() || '10', 10);
+
+        $('#tampil-testimoni').on('change', function () {
+            limit = parseInt($(this).val(), 10);
+            currentPage = 1;
+            dataTestimoni(currentPage);
+        });
+
+        let t = null;
+        $('#cari-testimoni').on('keyup', function () {
+            clearTimeout(t);
+            t = setTimeout(() => {
+                currentPage = 1;
+                dataTestimoni(currentPage);
+            }, 300);
+        });
+         quill = new Quill('#artikel-editor', {
+            theme: 'snow',
+            toolbar: [
+                ['bold', 'italic', 'underline'],
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                ['link']
+            ]
+        });
+
+        $('#btn-simpan').on('click', async function (e) {
+            e.preventDefault();
+
+            $('#deskripsi').val(quill.root.innerHTML)
+
+            const $form = $('#aksi-form');
+            const formData = new FormData($form[0]);
+            const $btn = $form.find('[type="submit"]');
+            $btn.prop('disabled', true);
+            $btn.html('Loading...');
+
+            try {
+                const res = await $.ajax({
+                    url: '/store_testimoni',
+                    type: 'POST',
+                    data: formData,
+                    dataType: 'json',
+                    processData: false,
+                    contentType: false,
+                    headers: token ? { 'Authorization': token } : undefined
+                });
+
+                if (res?.status) {
+                    $form[0].reset();
+                    $('#id_mitra').val('');
+                    dataTestimoni(1);
+                    iziToast.success({
+                        title: 'Sukses',
+                        message: res?.message,
+                        position: 'topRight'
+                    });
+                    $('.modal-aksi').modal('hide')
+                } else {
+                    iziToast.error({
+                        title: 'Error',
+                        message: 'Gagal Simpan Data',
+                        position: 'topRight'
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                iziToast.error({
+                    title: 'Error',
+                    message: 'Terjadi kesalahan server',
+                    position: 'topRight'
+                });
+            } finally {
+                $btn.prop('disabled', false);
+                $btn.html('Simpan');
+
+            }
+        });
+ 
+        dataTestimoni();
+    });
+ 
+  
+ 
+
+    var token = sessionStorage.getItem("token");
+    var currentPage = 1;
+    var limit = 10;
+
+    async function dataTestimoni(page = 1) {
+        var search = $('#cari-testimoni').val() || '';
+        currentPage = page;
+        $('#data-layanan tbody').html(`<tr><td colspan="3" style="text-align:center">Sedang Memuat Data...</td></tr>`);
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/testimoni",
+                data: {
+                    search,
+                    limit,
+                    page: currentPage
+                },
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+
+            var totalItem = response.total || 0;
+            var rows = response.testimoni || [];
+            var offset = (currentPage - 1) * limit;
+
+            let html = rows.length ? rows.map((e, i) => {
+                const no = offset + i + 1;
+       const detail = encodeURIComponent(JSON.stringify(e)); 
+                return `
+                        <tr>
+                          <th scope="row">${no}</th>
+                          <td>${e.judul}</td> 
+                          <td><img src="storage/${e.gambar}" style="max-height:50px;"" class="rounded"></td>
+                          <td>
+                            <button class="btn btn-sm btn-warning waves-effect waves-light" type="button" onclick="edit('${detail}')">
+                              <i class="fas fa-edit" style="font-size:15px"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger waves-effect waves-light" type="button" onclick="deleteData(${e.id},'${e.gambar}')">
+                              <i class="fas fa-trash" style="font-size:15px"></i>
+                            </button>
+                          </td>
+                        </tr>`;
+            }).join('') : `<tr><td colspan="5" style="text-align:center">Tidak ada data</td></tr>`;
+
+            $('#data-layanan tbody').html(html);
+            paging(totalItem);
+
+
+        } catch (error) {
+            console.error(error);
+            $('#data-layanan tbody').html(`<tr><td colspan="5" style="text-align:center">Gagal memuat data</td></tr>`);
+        }
+    }
+
+    function paging(totalItems) {
+        $('.pagination').html('');
+        new Pagination('.pagination', {
+            itemsCount: totalItems,
+            pageSize: limit,
+            currentPage: currentPage,
+            onPageChange: function (pg) {
+                if (pg.currentPage !== currentPage) {
+                    dataTestimoni(pg.currentPage);
+                }
+            }
+        });
+    }
+
+    function tambahTestimoni() {
+        $('.modal-aksi').modal('show')
+        $('.modal-title').text('Tambah Data Testimoni')
+        $('#judul').val('')
+        $('select[name="status"]').html(`
+               <option value="">Pilih Status</option>
+                                            <option value="1">Publish</option>
+                                            <option value="2">Draft</option>
+        `) 
+        $('#id_mitra').val(0)
+         $fileInput.val('');        
+  $fileInput.attr('data-default-file', ''); 
+  $fileInput.dropify();      
+         
+  if (quill) quill.setContents([]);
+    }
+ 
+    function edit(detail) {
+        const item = JSON.parse(decodeURIComponent(detail));
+        $('.modal-title').text('Edit Data Testimoni')
+        $('.modal-aksi').modal('show')
+        $('#id_mitra').val(item.id)
+        $('#judul').val(item.judul)
+        $('#oldImage').val(item.gambar)
+        $('select[name="status"]').html(`
+               <option value="1" ${item.status == 1 ? 'selected' : ''}>Publish</option>
+               <option value="2" ${item.status == 2 ? 'selected' : ''}>Draft</option>
+        `) 
+       
+         if (item.gambar) {
+    $fileInput.attr('data-default-file', 'storage/' + item.gambar);
+    $fileInput.dropify();    
+  } else {
+    $fileInput.val('');
+    $fileInput.attr('data-default-file', '');
+    $fileInput.dropify();
+  }
+    quill.clipboard.dangerouslyPasteHTML(item.deskripsi || item.artikel || '');
+    
+    }
+
+    function deleteData(id_mitra,gambar) {
+        iziToast.question({
+            timeout: 20000,
+            close: false,
+            overlay: true,
+            displayMode: 'once',
+            id: 'question',
+            zindex: 999,
+            title: 'Hapus Data',
+            message: 'Anda yakin ingin menghapus data ini?',
+            position: 'center',
+            buttons: [
+                ['<button><b>Hapus</b></button>', function (instance, toast) {
+                    instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
+
+
+                    $.ajax({
+                        type: "POST",
+                        url: "/delete_testimoni",
+                        data: { id_mitra,gambar },
+                        dataType: 'json',
+
+                        success: function (response) {
+                            if (response.status === true) {
+                                iziToast.success({
+                                    title: 'Sukses',
+                                    message: response.message,
+                                    position: 'topRight'
+                                });
+                                dataTestimoni(1);
+                            } else {
+                                iziToast.error({
+                                    title: 'Gagal',
+                                    message: response.message || 'Terjadi kesalahan',
+                                    position: 'topRight'
+                                });
+                            }
+                        },
+                        error: function () {
+                            iziToast.error({
+                                title: 'Error',
+                                message: 'Gagal menghubungi server',
+                                position: 'topRight'
+                            });
+                        }
+                    });
+
+                }, true],
+                ['<button>Batal</button>', function (instance, toast) {
+                    instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
+                }]
+            ]
+        });
+    }
+
+</script>
+
+{{ end }}

@@ -1,0 +1,225 @@
+{{ define "content" }}
+
+
+<!-- start  -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="p-0 text-center">
+                    <div class="member-card">
+                        <div class="avatar-xxl member-thumb mb-2 center-page mx-auto d-inline-flex">
+                            <img src="/assets/img/favicon.png" class="rounded-circle img-thumbnail" alt="profile-image"
+                                style="width: 100px; height: 100px; object-fit: cover;">
+                            <i class="mdi mdi-star-circle member-star text-success" title="verified user"></i>
+                        </div>
+
+                        <div class="">
+                            <h5 class="mt-3" id="title_view"></h5>
+                            <p class="text-muted">@sofware_house</p>
+                        </div> 
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="">
+            <ul class="nav nav-tabs nav-bordered mb-4">
+                <li class="nav-item">
+                    <a href="#profile-b1" data-bs-toggle="tab" aria-expanded="true" class="nav-link active">
+                        Settings
+                    </a>
+                </li>
+            </ul>
+            <div class="tab-content">
+
+                <div class="tab-pane active" id="profile-b1">
+                    <!-- Personal-Information -->
+                    <div class="panel border panel-fill">
+                        <div class="card-header">
+                            <h5 class="font-16 m-1">Edit Profile</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="aksi-form">
+                                <input type="hidden" id="deskripsi" name="deskripsi">
+                                <input type="hidden" id="id_profil" name="id_profil">
+                                <div class="form-group">
+                                    <label for="title">Logo</label>
+                                    <input type="file" name="gambar" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label for="title">Nama Lengkap</label>
+                                    <input type="text" name="title" id="title" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label for="hp">No Hp</label>
+                                    <input type="number" id="hp" name="hp" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label for="email">Gmail</label>
+                                    <input type="email" id="gmail" name="gmail" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label for="Alamat">Alamat</label>
+                                    <input type="text" name="alamat" id="alamat" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label for="link">Google Map</label>
+                                    <input type="text" name="link" id="link" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label for="yt">Sosial Media</label>
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <input type="text" name="yt" id="yt" class="form-control">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="text" name="tiktok" id="tiktok" class="form-control">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="text" name="insta" id="insta" class="form-control">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="text" name="fby" id="fby" class="form-control">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="AboutMe">Tentang Kami</label>
+                                    <div id="artikel-editor" name="deskripsi" style="height: 300px;"></div>
+                                </div>
+                                <button class="btn btn-primary waves-effect waves-light width-md" id="btn-simpan"
+                                    type="submit">Save</button>
+                            </form>
+
+                        </div>
+                    </div>
+                    <!-- Personal-Information -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    let quill;
+    let $fileInput;
+    $(document).ready(function () {
+
+        quill = new Quill('#artikel-editor', {
+            theme: 'snow',
+            toolbar: [
+                ['bold', 'italic', 'underline'],
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                ['link']
+            ]
+        });
+
+        $fileInput = $('input[name="gambar"]');
+        $fileInput.dropify();
+
+        $('#btn-simpan').on('click', async function (e) {
+            e.preventDefault();
+            $('#deskripsi').val(quill.root.innerHTML)
+
+            console.log($('#deskripsi').val())
+            const $form = $('#aksi-form');
+            const formData = new FormData($form[0]);
+            const $btn = $form.find('[type="submit"]');
+            $btn.prop('disabled', true);
+            $btn.html('Loading...');
+
+            try {
+                const res = await $.ajax({
+                    url: '/store_profil',
+                    type: 'POST',
+                    data: formData,
+                    dataType: 'json',
+                    processData: false,
+                    contentType: false,
+                    headers: token ? { 'Authorization': token } : undefined
+                });
+
+                if (res?.status) {
+                    $form[0].reset();
+                    $('#id_team').val('');
+                    dataProfil(1);
+                    iziToast.success({
+                        title: 'Sukses',
+                        message: res?.message,
+                        position: 'topRight'
+                    });
+                } else {
+                    iziToast.error({
+                        title: 'Error',
+                        message: 'Gagal Simpan Data',
+                        position: 'topRight'
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                iziToast.error({
+                    title: 'Error',
+                    message: 'Terjadi kesalahan server',
+                    position: 'topRight'
+                });
+            } finally {
+                $btn.prop('disabled', false);
+                $btn.html('Simpan');
+
+            }
+        });
+        dataProfil();
+    });
+
+
+
+
+    var token = sessionStorage.getItem("token");
+
+
+    async function dataProfil() {
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/profil",
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+
+            var rows = response.profil;
+
+            $('#id_profil').val(rows.id)
+            $('#title').val(rows.title)
+            $('#title_view').text(rows.title)
+            $('#hp').val(rows.hp)
+            $('#gmail').val(rows.gmail)
+            $('#alamat').val(rows.alamat)
+            $('#link').val(rows.link)
+            $('#yt').val(rows.yt)
+            $('#tiktok').val(rows.tiktok)
+            $('#fby').val(rows.fby)
+            $('#insta').val(rows.insta)
+
+            $('#tentang_kami').val(rows.tentang) 
+
+            quill.clipboard.dangerouslyPasteHTML(rows.tentang);
+
+        } catch (error) {
+            console.error(error);
+            $('#data-project tbody').html(`<tr><td colspan="5" style="text-align:center">Gagal memuat data</td></tr>`);
+        }
+    }
+
+
+
+</script>
+
+{{ end }}

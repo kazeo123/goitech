@@ -1,0 +1,318 @@
+{{ define "content" }}
+
+<button type="button" class="btn btn-primary waves-effect waves-light ms-0 mb-3" onclick="tambahPesan()"> <i
+        class="iconoir-plus"></i> Tambah</button>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row justify-content-between">
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-start col-md-auto me-auto">
+                <div class="dt-length" style="display:flex; gap:3px;">
+                    <select name="datatable_length" aria-controls="datatable" class="form-select form-select-sm"
+                        id="tampil-pesan">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-md-flex justify-content-between align-items-center dt-layout-end col-md-auto ms-auto">
+                <div class="dt-search"><input type="text" class="form-control form-control-sm" id="cari-pesan"
+                        placeholder="Cari Nama" onkeyup="dataPesan()"></div>
+            </div>
+        </div>
+        <div class="table-responsive" data-pattern="priority-columns">
+            <table id="data-pesan" class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama</th>
+                        <th>Gmail</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+            <nav>
+                <ul class="pagination pagination-boxed">
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade modal-aksi" tabindex="-1" role="dialog" aria-labelledby="myExtraLargeModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="myExtraLargeModalLabel">Tambah {{ .title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-hidden="true"></button>
+            </div>
+            <div class="modal-body">
+                <form id="aksi-form">
+                    <input type="hidden" class="form-control" id="id_pesan" name="id_pesan">
+                    <div class="form-group">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" class="form-control" id="nama" name="nama_lengkap" placeholder="Nama Lengkap">
+                    </div>
+                    <div class="form-group">
+                        <label for="nama">Gmail</label>
+                        <input type="text" class="form-control" id="email" name="email" placeholder="Gmail">
+                    </div>
+                    <div class="form-group">
+                        <label for="nama">Status</label>
+                        <select class="form-control" id="subject" name="subject" placeholder="Status">
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="nama">Pesan</label>
+                        <textarea class="form-control" id="pesan" name="pesan" placeholder="Pesan Anda...">
+                        </textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Tutup</button>
+                <button type="submit" id="btn-simpan" class="btn btn-primary">Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $(document).ready(function () {
+
+        limit = parseInt($('#tampil-pesan').val() || '10', 10);
+
+        $('#tampil-pesan').on('change', function () {
+            limit = parseInt($(this).val(), 10);
+            currentPage = 1;
+            dataPesan(currentPage);
+        });
+
+        let t = null;
+        $('#cari-pesan').on('keyup', function () {
+            clearTimeout(t);
+            t = setTimeout(() => {
+                currentPage = 1;
+                dataPesan(currentPage);
+            }, 300);
+        });
+
+
+        $('#btn-simpan').on('click', async function (e) {
+            e.preventDefault();
+
+
+            const $form = $('#aksi-form');
+
+            const $btn = $form.find('[type="submit"]');
+            $btn.prop('disabled', true);
+            $btn.html('Loading...');
+
+            try {
+                const res = await $.ajax({
+                    url: '/store_pesan',
+                    type: 'POST',
+                    data: $form.serialize(),
+                    dataType: 'json',
+
+                    headers: token ? { 'Authorization': token } : undefined
+                });
+
+                if (res?.status) {
+                    $form[0].reset();
+                    $('#id_pesan').val('');
+                    dataPesan(1);
+                    iziToast.success({
+                        title: 'Sukses',
+                        message: res?.message,
+                        position: 'topRight'
+                    });
+                    $('.modal-aksi').modal('hide')
+                } else {
+                    iziToast.error({
+                        title: 'Error',
+                        message: 'Gagal Simpan Data',
+                        position: 'topRight'
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                iziToast.error({
+                    title: 'Error',
+                    message: 'Terjadi kesalahan server',
+                    position: 'topRight'
+                });
+            } finally {
+                $btn.prop('disabled', false);
+                $btn.html('Simpan');
+
+            }
+        });
+
+
+        dataPesan();
+    });
+
+    var token = sessionStorage.getItem("token");
+    var currentPage = 1;
+    var limit = 10;
+
+    async function dataPesan(page = 1) {
+        var search = $('#cari-pesan').val() || '';
+        currentPage = page;
+        $('#data-pesan tbody').html(`<tr><td colspan="3" style="text-align:center">Sedang Memuat Data...</td></tr>`);
+        try {
+            const response = await $.ajax({
+                type: "GET",
+                url: "/api/pesan",
+                data: {
+                    search,
+                    limit,
+                    page: currentPage
+                },
+                beforeSend: xhr => { if (token) xhr.setRequestHeader('Authorization', token); },
+                dataType: 'json'
+            });
+
+            var totalItem = response.total || 0;
+            var rows = response.pesan || [];
+            var offset = (currentPage - 1) * limit;
+
+            let html = rows.length ? rows.map((e, i) => {
+                const no = offset + i + 1;
+                const detail = btoa(JSON.stringify(e));
+                return `
+                        <tr>
+                          <th scope="row">${no}</th>
+                          <td>${e.nama}</td>
+                          <td>${e.gmail}</td>
+                          <td>${e.subject}</td>
+                          <td>
+                            <button class="btn btn-sm btn-warning waves-effect waves-light" type="button" onclick="edit('${detail}')">
+                              <i class="fas fa-edit" style="font-size:15px"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger waves-effect waves-light" type="button" onclick="deleteData(${e.id})">
+                              <i class="fas fa-trash" style="font-size:15px"></i>
+                            </button>
+                          </td>
+                        </tr>`;
+            }).join('') : `<tr><td colspan="6" style="text-align:center">Tidak ada data</td></tr>`;
+
+            $('#data-pesan tbody').html(html);
+            paging(totalItem);
+
+
+        } catch (error) {
+            console.error(xhr);
+            $('#data-pesan tbody').html(`<tr><td colspan="3" style="text-align:center">Gagal memuat data</td></tr>`);
+        }
+    }
+
+    function paging(totalItems) {
+        $('.pagination').html('');
+        new Pagination('.pagination', {
+            itemsCount: totalItems,
+            pageSize: limit,
+            currentPage: currentPage,
+            onPageChange: function (pg) {
+                if (pg.currentPage !== currentPage) {
+                    dataPesan(pg.currentPage);
+                }
+            }
+        });
+    }
+
+    function tambahPesan() {
+        $('.modal-aksi').modal('show')
+        $('.modal-title').text('Tambah Data Pesan')
+        
+        $('#id_pesan').val(0)
+        $('#nama').val('')
+        $('#email').val('')
+        $('#pesan').val('')
+        $('#subject').html(`
+        <option value="">Pilih Status</option>
+        <option value="Kritik">Kritik</option>
+        <option value="Saran">Saran</option> 
+        `)
+
+
+    }
+
+    function edit(detail) {
+        const item = JSON.parse(atob(detail));
+        $('.modal-aksi').modal('show')
+        $('#id_pesan').val(item.id)
+        $('#nama').val(item.nama)
+        $('#email').val(item.gmail)
+        $('#pesan').val(item.pesan)
+        $('#subject').html(`
+        <option ${item.subject === 'Kritik' ? 'selected' : ''}>Kritik</option>
+        <option ${item.subject === 'Saran' ? 'selected' : ''}>Saran</option> 
+        `)
+        $('.modal-title').text('Edit Data Pesan')
+    }
+
+    function deleteData(id_pesan) {
+        iziToast.question({
+            timeout: 20000,
+            close: false,
+            overlay: true,
+            displayMode: 'once',
+            id: 'question',
+            zindex: 999,
+            title: 'Hapus Data',
+            message: 'Anda yakin ingin menghapus data ini?',
+            position: 'center',
+            buttons: [
+                ['<button><b>Hapus</b></button>', function (instance, toast) {
+                    instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
+
+
+                    $.ajax({
+                        type: "POST",
+                        url: "/delete_pesan",
+                        data: { id_pesan },
+                        dataType: 'json',
+
+                        success: function (response) {
+                            if (response.status === true) {
+                                iziToast.success({
+                                    title: 'Sukses',
+                                    message: response.message,
+                                    position: 'topRight'
+                                });
+                                dataPesan(1);
+                            } else {
+                                iziToast.error({
+                                    title: 'Gagal',
+                                    message: response.message || 'Terjadi kesalahan',
+                                    position: 'topRight'
+                                });
+                            }
+                        },
+                        error: function () {
+                            iziToast.error({
+                                title: 'Error',
+                                message: 'Gagal menghubungi server',
+                                position: 'topRight'
+                            });
+                        }
+                    });
+
+                }, true],
+                ['<button>Batal</button>', function (instance, toast) {
+                    instance.hide({ transitionOut: 'fadeOut' }, toast, 'button');
+                }]
+            ]
+        });
+    }
+
+</script>
+
+{{ end }}

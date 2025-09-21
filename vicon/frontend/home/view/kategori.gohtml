@@ -1,0 +1,168 @@
+{{ define "content" }}
+<style>
+.st-blog-thumb  img {
+  display:block;
+  width:100%;
+  height:220px;         
+  background-size:cover;
+  background-position:center;
+  border-radius:8px;
+}  
+.pagination.pagination-boxed .page-item {
+  margin: 0 4px;
+}
+
+.pagination.pagination-boxed .page-link {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  line-height: 40px;
+  text-align: center;
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,.08);
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  background: #fff;
+  color: #333;
+}
+
+.st-gray-bg .pagination.pagination-boxed .page-link {
+  background: #fff;  
+}
+
+.pagination.pagination-boxed .page-link:hover {
+  text-decoration: none;
+  border-color: rgba(0,0,0,.15);
+}
+
+.pagination.pagination-boxed .page-item.active .page-link {
+  background: #0d6efd;     
+  border-color: #0d6efd;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(13,110,253,.25);
+  cursor: default;
+}
+
+.pagination.pagination-boxed .page-item.disabled .page-link {
+  background: #f3f4f6;
+  color: #9ca3af;
+  border-color: rgba(0,0,0,.05);
+  cursor: not-allowed;
+}
+
+.pagination.pagination-boxed .page-link i {
+  line-height: inherit;
+}
+
+</style>
+<section class="st-blog-wrap st-section st-gray-bg" id="blog">
+    <div class="container">
+        <div class="st-section-heading st-style2 text-center">
+            <h2>Kategori {{ .kategori }}</h2>
+        </div>
+    </div>
+    <div class="container">
+
+        <div class="row" id="dataKategori">
+
+        </div>
+       <nav class="mt-5">
+          <ul id="pagination" class="pagination pagination-boxed justify-content-center"></ul>
+        </nav>
+    </div>
+</section>
+<script>
+    $(document).ready(function () {
+        dataKategori();
+    });
+
+    currentPage = 1;
+    limit = 6;
+    function dataKategori(page = 1) {
+        currentPage = page;
+        $.ajax({
+            url: '/project_publik',
+            type: 'GET',
+            dataType: 'json',
+            data: {
+                limit,
+                page: currentPage
+            },
+            success: function (res) {
+                let data = res.project;
+                  var totalItem = res.total || 0;
+                let html = '';
+                data.forEach(e => {
+                    html +=`
+                     <div class="col-lg-4">
+                <div class="st-blog st-style1 wow fadeInUp" data-wow-duration="0.8s" data-wow-delay="0.2s">
+                    <div class="st-zoom"> 
+                             <a href="/project/${e.slug}" class="st-blog-thumb st-zoom-in">
+                              <img src="/storage/${e.gambar}" alt="${e.judul || ''}"   loading="lazy" class="img-fluid"/>
+                            </a> 
+                    </div>
+                    <div class="st-blog-info">
+                        <div class="st-blog-label"><a href="#">${e.kategori}</a></div>
+                        <h2 class="st-blog-title"><a href="/project/${e.slug}">${potongKata(e.judul,9)}</a></h2>
+                        <div class="st-blog-text">${potongKata(e.artikel,10)}</div>
+                        <div class="st-blog-meta">
+                            <div class="st-blog-meta-left"><span class="st-posted-by">${formatTanggalID(e.tanggal)}</span></div>
+                            <div class="st-blog-meta-right"><a href="/project/${e.slug}" class="st-blog-btn">Selengkapnya <i
+                                        class="fas fa-chevron-right"></i></a></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                    `
+                });
+                $('#dataKategori').html(html);
+
+                  paging(totalItem);
+            },
+            error: function (err) {
+                alert('Terjadi kesalahan pada server');
+            }
+        });
+    }
+
+
+    function formatTanggalID(input) {
+
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(input));
+        let d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(input);
+        if (isNaN(d)) return String(input);
+
+        const bulanID = [
+            'januari', 'februari', 'maret', 'april', 'mei', 'juni',
+            'juli', 'agustus', 'september', 'oktober', 'november', 'desember'
+        ];
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mmWord = bulanID[d.getMonth()];
+        const yyyy = d.getFullYear();
+
+        return `${dd} ${mmWord} ${yyyy}`;
+    }
+
+    function potongKata(str, maxWords = 5) {
+        if (!str) return '';
+        const words = String(str).trim().split(/\s+/);
+        return words.length > maxWords
+            ? words.slice(0, maxWords).join(' ') + '…'
+            : str;
+    }
+
+     function paging(totalItems) {
+        $('.pagination').html('');
+        new Pagination('.pagination', {
+            itemsCount: totalItems,
+            pageSize: limit,
+            currentPage: currentPage,
+            onPageChange: function (pg) {
+                if (pg.currentPage !== currentPage) {
+                    dataKategori(pg.currentPage);
+                }
+            }
+        });
+    }
+
+</script>
+{{ end }}
